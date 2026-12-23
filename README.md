@@ -145,6 +145,8 @@ found) and ffmpeg, which generates the test video on the first run. There is not
 To run one file: `node --test tests/player.test.mjs` (after a first `npm test`). A failing check leaves a screenshot in
 `tests/.output/failures/`.
 
+GitHub runs the same tests on every push to `main` and every pull request, and keeps the screenshots of a failed run.
+
 ## License
 
 [MITNA-1.0](LICENSE) (MIT + No Anthropic): MIT terms for everyone except Anthropic, PBC and the other parties excluded in Section 2.
