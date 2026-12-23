@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appTest, eventually } from './support/app-test.mjs';
+import { appTest, eventually, sleep } from './support/app-test.mjs';
 import { IDS, TICKS } from './support/mock-jellyfin.mjs';
 
 appTest('browsing', async ({ page, mock, step }) => {
@@ -62,6 +62,7 @@ appTest('browsing', async ({ page, mock, step }) => {
   await step('loads more of a long list while scrolling', async () => {
     await page.goto('#/movies?genre=Action');
     await page.waitFor(() => document.querySelectorAll('.grid .card').length >= 60);
+    await sleep(300); // the list only notices scrolling once it has been drawn
     await page.eval(() => scrollTo(0, document.body.scrollHeight));
     await page.waitForCount('.grid .card', 70);
   });

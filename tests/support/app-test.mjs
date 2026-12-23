@@ -47,8 +47,7 @@ export function appTest(name, options, body) {
       await body({ page, mock, step });
       await step('no uncaught errors in the page', () => assert.deepEqual(page.exceptions, []));
     } finally {
-      await page?.close();
-      await mock.close();
+      try { await page?.close(); } finally { await mock.close(); } // an open server would keep the process running
     }
   });
 }
@@ -73,13 +72,12 @@ async function openPage(mock, { phone = false, blockAutoplay = false }) {
     ...(phone ? [] : ['--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4']),
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // "close" comes after "exit", once Chrome's helper processes are gone too. Until then they still write to the profile.
+  const closed = new Promise((resolve) => { chrome.once('close', resolve); });
   const closeChrome = async () => {
-    if (chrome.exitCode === null) {
-      const exited = new Promise((resolve) => { chrome.once('exit', resolve); });
-      chrome.kill();
-      await exited;
-    }
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    chrome.kill();
+    await closed;
+    await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
 
   try {
@@ -206,19 +204,22 @@ class Page {
   }
 
   // ---------------------------------------------------------------- input
-  /** Middle of the element, once it is on screen and nothing covers it. */
-  async #target(selector) {
+  /** Middle of the element, once it is on screen, has stopped moving and nothing covers it. */
+  async #target(selector, block = 'nearest') {
     let blocker;
     const point = await eventually(async () => {
-      const found = await this.eval((s) => {
+      const found = await this.eval(async (s, b) => {
         const el = document.querySelector(s);
         if (!el) return { blocker: 'nothing: it is not on the page' };
-        el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        el.scrollIntoView({ block: b, inline: 'nearest', behavior: 'instant' });
+        const before = el.getBoundingClientRect();
+        await new Promise((resolve) => setTimeout(resolve, 50));
         const box = el.getBoundingClientRect();
+        if (box.x !== before.x || box.y !== before.y || box.width !== before.width) return { blocker: 'nothing: it is still moving' };
         const x = box.left + box.width / 2, y = box.top + box.height / 2;
         const top = document.elementFromPoint(x, y);
         return top && (el.contains(top) || top.contains(el)) ? { x, y } : { blocker: top?.outerHTML.slice(0, 80) };
-      }, selector);
+      }, selector, block);
       blocker = found.blocker;
       return !blocker && found.x !== undefined && found;
     }, `${selector} to be clickable`).catch((e) => assert.fail(`${e.message}; covered by ${blocker}`));
@@ -227,8 +228,9 @@ class Page {
 
   #mouse(type, x, y, extra = {}) { return this.#send('Input.dispatchMouseEvent', { type, x, y, ...extra }); }
   moveMouse(x, y) { return this.#mouse('mouseMoved', x, y); }
+  /** Hovers in the middle of the screen: a hover card has to fit, because the app closes it when the page scrolls. */
   async hover(selector) {
-    const { x, y } = await this.#target(selector);
+    const { x, y } = await this.#target(selector, 'center');
     await this.moveMouse(x - 2, y);
     await this.moveMouse(x, y);
   }
