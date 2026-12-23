@@ -2,3 +2,5 @@
 .env
 deploy
 README.md
+tests
+package.json

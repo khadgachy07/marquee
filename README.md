@@ -129,7 +129,21 @@ web/                 the app (static files)
 nginx/               nginx template (static + /jellyfin proxy)
 docker/              container startup hook
 deploy/              bare-metal install script
+tests/               browser tests, with a small stand-in for Jellyfin
 ```
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the real app in headless Chrome against a stand-in Jellyfin server with made-up titles, so it never touches your
+library. It takes about a minute. You need Node 22 or newer, Google Chrome or Chromium (set `CHROME_PATH` if it isn't
+found) and ffmpeg, which generates the test video on the first run. There is nothing to `npm install`.
+
+To run one file: `node --test tests/player.test.mjs` (after a first `npm test`). A failing check leaves a screenshot in
+`tests/.output/failures/`.
 
 ## License
 

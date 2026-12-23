@@ -1,0 +1,11 @@
+{
+  "name": "marquee",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node tests/support/fixtures.mjs && node --test --test-concurrency=4 \"tests/*.test.mjs\""
+  }
+}
