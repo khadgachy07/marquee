@@ -130,3 +130,8 @@ nginx/               nginx template (static + /jellyfin proxy)
 docker/              container startup hook
 deploy/              bare-metal install script
 ```
+
+## License
+
+[MITNA-1.0](LICENSE) (MIT + No Anthropic): MIT terms for everyone except Anthropic, PBC and the other parties excluded in Section 2.
+The bundled `web/vendor/hls.min.js` keeps its own [Apache-2.0 license](web/vendor/hls.LICENSE.txt).
