@@ -1,0 +1,47 @@
+# Marquee — static app + same-origin reverse proxy to Jellyfin.
+# ${JELLYFIN_URL} is filled in from the environment when the container starts.
+
+map $http_upgrade $mq_connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_types text/css application/javascript application/json image/svg+xml application/manifest+json;
+
+    # App shell, code & vendor/hls.min.js (no version in its name): always revalidate
+    # (cheap 304s via ETag) so updates show up immediately.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+
+    # Everything under /jellyfin/ goes to your Jellyfin server.
+    location /jellyfin/ {
+        proxy_pass ${JELLYFIN_URL}/;
+        proxy_http_version 1.1;
+
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $mq_connection_upgrade;
+
+        # Stream video straight through instead of buffering it in nginx.
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_max_temp_file_size 0;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        client_max_body_size 100m;
+    }
+}

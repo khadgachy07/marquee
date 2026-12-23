@@ -1,0 +1,23 @@
+services:
+  marquee:
+    build: .
+    image: marquee:latest
+    container_name: marquee
+    restart: unless-stopped
+    ports:
+      - "${MARQUEE_PORT:-8099}:80"
+    environment:
+      # Where Marquee can reach Jellyfin *from inside the container*.
+      #  - Jellyfin installed directly on this Ubuntu host: http://host.docker.internal:8096
+      #  - Jellyfin in Docker on the same network:          http://jellyfin:8096
+      # Include Jellyfin's "Base URL" if you set one, e.g. http://host.docker.internal:8096/jellyfin
+      JELLYFIN_URL: ${JELLYFIN_URL:-http://host.docker.internal:8096}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # If Jellyfin runs in another compose project, join its network instead:
+    # networks: [jellyfin]
+
+# networks:
+#   jellyfin:
+#     external: true
+#     name: <your jellyfin network name>

@@ -1,0 +1,9 @@
+{
+  "name": "Marquee",
+  "short_name": "Marquee",
+  "start_url": "./#/browse",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
