@@ -12,10 +12,17 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04 # comes with Google Chrome and Node 22
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      # ffmpeg only makes the test video, so keep the video and skip the install, which can take minutes on a bad day.
+      - uses: actions/cache@v6
+        id: fixtures
+        with:
+          path: tests/.output/fixtures
+          key: fixtures-${{ hashFiles('tests/support/fixtures.mjs') }}
+      - if: steps.fixtures.outputs.cache-hit != 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm test
       - uses: actions/upload-artifact@v7
         if: failure()
